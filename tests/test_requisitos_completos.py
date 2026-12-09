@@ -15,7 +15,7 @@ from src.autenticacion import AutenticacionService, SinSesion
 from src.errores import ReglaNegocioError
 from src.servicios import HospitalService
 import src.servidor as api
-from tests.apoyo import base_de_prueba
+from tests.apoyo import base_de_prueba, leer_cita
 
 DATA=Path(__file__).resolve().parents[1]/'data'/'medicos_iniciales.json'
 FUTURE=(date.today()+timedelta(days=15)).isoformat()
@@ -75,16 +75,11 @@ class RequisitosCompletosTests(unittest.TestCase):
         url=f"/api/citas/{a['id']}/reprogramar"
         self.assertEqual(self.call(url,'recepcion',{'doctor_id':'MED001','fecha':FUTURE,'inicio':550,'duracion':30})[0],400)
         self.assertEqual(self.call(url,'recepcion',{'doctor_id':'MED002','fecha':FUTURE2,'inicio':540,'duracion':30})[0],200)
-        self.assertEqual(self.svc.confirmacion(a['id'])['doctor_id'],'MED002')
+        self.assertEqual(leer_cita(self.svc, a['id'])['doctor_id'],'MED002')
         self.assertEqual(self.call(url,'paciente',{'doctor_id':'MED001','fecha':FUTURE,'inicio':480,'duracion':30})[0],403)
 
-    def test_r08_reprogramar_no_permite_ausencia(self):
-        a=self.svc.agendar('MED001',FUTURE,480,30,'A B')
-        self.svc.notificar_ausencia('MED002',FUTURE2,'Congreso médico')
-        self.assertEqual(self.call(f"/api/citas/{a['id']}/reprogramar",'admin',
-                     {'doctor_id':'MED002','fecha':FUTURE2,'inicio':480,'duracion':30})[0],400)
 
-    def test_r09_citas_proximas_y_privacidad(self):
+    def test_r09_paciente_solo_ve_sus_citas(self):
         paciente=next(x for x in self.auth.usuarios() if x['usuario']=='paciente')
         self.svc.agendar('MED001',FUTURE,480,30,paciente_id=paciente['paciente_id'])
         self.svc.agendar('MED001',FUTURE,540,30,'Otra Persona')
@@ -92,10 +87,11 @@ class RequisitosCompletosTests(unittest.TestCase):
         with self.svc._conexion() as con:
             con.execute("INSERT INTO citas(doctor_id,paciente_id,fecha,inicio,duracion) VALUES (?,?,?,?,?)",
                         ('MED001', paciente['paciente_id'], '2020-01-02', 480, 30))
-        c,p=self.call('/api/citas-proximas','paciente')
+        # El paciente solo recibe sus propias citas (la futura y la histórica).
+        c,p=self.call('/api/citas','paciente')
         self.assertEqual(c,200)
-        self.assertEqual(len(p['citas']),1)
-        self.assertEqual(self.call('/api/citas-proximas','doctora')[0],403)
+        self.assertEqual({x['paciente_id'] for x in p['citas']},{paciente['paciente_id']})
+        self.assertEqual(len(p['citas']),2)
 
     def test_r11_crear_modificar_eliminar_usuario(self):
         req={'usuario':'nueva_recep','nombre':'Rocío Bello','rol':'recepcion','password':'ClaveNueva9!'}
@@ -120,45 +116,14 @@ class RequisitosCompletosTests(unittest.TestCase):
         t=self.auth.login('doctor_2','Password2026!')['token']
         self.assertEqual(self.auth.validar(t).doctor_id,'MED002')
 
-    def test_r12_confirmacion_y_bandeja(self):
+    def test_r12_confirmacion(self):
         pid=next(x for x in self.auth.usuarios() if x['usuario']=='paciente')['paciente_id']
         c,r=self.call('/api/citas','recepcion',{'doctor_id':'MED001','fecha':FUTURE,'inicio':480,'duracion':30,'paciente_id':pid})
         self.assertEqual(c,201)
         self.assertIn('Cita #',r['confirmacion'])
-        code,notifs=self.call('/api/notificaciones','paciente')
-        self.assertEqual(code,200)
-        self.assertEqual(notifs['notificaciones'][0]['tipo'],'confirmacion')
-        nid=notifs['notificaciones'][0]['id']
-        self.assertEqual(self.call(f'/api/notificaciones/{nid}/leida','paciente',{})[0],200)
-        self.assertEqual(self.call('/api/notificaciones','doctora')[0],403)
-        self.assertEqual(self.call('/api/confirmacion/'+str(r['id']),'paciente')[0],200)
+        self.assertIn('PAC-',r['clave_paciente'])
 
-    def test_r12_confirmacion_no_expuesta_a_otros_pacientes(self):
-        c=self.svc.agendar('MED001',FUTURE,480,30,'No Vinculado')
-        self.assertEqual(self.call('/api/confirmacion/'+str(c['id']),'paciente')[0],403)
 
-    def test_r14_ausencia_cancela_lista_y_bloquea_horarios(self):
-        pid=next(x for x in self.auth.usuarios() if x['usuario']=='paciente')['paciente_id']
-        a=self.svc.agendar('MED001',FUTURE,480,30,paciente_id=pid)
-        b=self.svc.agendar('MED001',FUTURE,570,30,'Andrés Silva')
-        self.svc.agendar('MED001',FUTURE2,480,30,'Otro Día')
-        code,r=self.call('/api/ausencias','doctora',{'fecha':FUTURE,'motivo':'Incapacidad médica'})
-        self.assertEqual(code,201)
-        self.assertEqual(set(r['canceladas']),{a['id'],b['id']})
-        c,res=self.call('/api/disponibilidad?doctor=MED001&fecha='+FUTURE+'&duracion=30','doctora')
-        self.assertEqual(c,200)
-        self.assertTrue(res['ausencia'])
-        self.assertEqual(res['intervalos'],[])
-        self.assertEqual(self.call('/api/citas','recepcion',
-            {'doctor_id':'MED001','fecha':FUTURE,'inicio':480,'duracion':30,'paciente_nombre':'Nuevo Paciente'})[0],400)
-        self.assertEqual(self.call('/api/ausencias','paciente',{'fecha':FUTURE,'motivo':'Prueba'} )[0],403)
-        self.assertEqual(len(self.svc.proximas_citas(pid)),0)
-        self.assertEqual(self.call('/api/ausencias','doctora',{'fecha':FUTURE,'motivo':'Otra ausencia'})[0],400)
-        self.assertEqual(self.svc.listar_citas(FUTURE2)[0]['estado'],'programada')
 
-    def test_r14_no_permite_doctor_ajeno(self):
-        code,r=self.call('/api/ausencias','doctora',{'doctor_id':'MED002','fecha':FUTURE,'motivo':'Incapacidad médica'})
-        self.assertEqual(code,201)
-        self.assertEqual(r['doctor_id'],'MED001')
 
 if __name__=='__main__':unittest.main()

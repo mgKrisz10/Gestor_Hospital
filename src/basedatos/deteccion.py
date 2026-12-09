@@ -43,10 +43,6 @@ def _leer_cadena(archivo: Path) -> str:
 def cadena_conexion(valor: str | None = None) -> str:
     """Cadena ODBC: argumento, variable de entorno, ``sqlserver/conexion.txt``
     o, si no hay ninguna, la instancia local de SQL Server que se detecte."""
-    backend = os.environ.get('HOSPITAL_DB_BACKEND', '').strip().lower()
-    if backend and backend != 'sqlserver':
-        raise RuntimeError('La aplicación ya solo funciona con SQL Server. Quita HOSPITAL_DB_BACKEND '
-                           'o migra los datos con python -m sqlserver.migrar_desde_sqlite')
     if valor:
         return str(valor).strip()
     texto = os.environ.get(VARIABLE_CONEXION, '').strip() or _leer_cadena(ARCHIVO_CONEXION)

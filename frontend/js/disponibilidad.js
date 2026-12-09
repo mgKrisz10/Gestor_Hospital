@@ -62,7 +62,7 @@ export async function buscarHorarios() {
     const datos = await api(`/api/disponibilidad?${consulta}`);
     $('counter').textContent = `${datos.intervalos.length} libres`;
     $('slots').replaceChildren(...datos.intervalos.map(botonDeHorario));
-    if (!datos.intervalos.length) await avisarSinHorarios(datos.ausencia);
+    if (!datos.intervalos.length) await avisarSinHorarios();
 
     const ocupados = datos.citas_ocupadas.map(c => crear('span', `${hora(c.inicio)} — ${hora(c.fin)}`));
     $('occupied').replaceChildren(...ocupados);
@@ -93,11 +93,10 @@ function botonDeHorario(intervalo) {
   return b;
 }
 
-async function avisarSinHorarios(medicoAusente) {
-  $('slots').textContent = medicoAusente ? 'El médico está ausente en esta fecha.' : 'No hay horarios disponibles.';
-  await ventana('Médico no disponible', medicoAusente
-    ? 'El médico está ausente en esta fecha. Elige otro día o levanta su ausencia desde la agenda.'
-    : 'Todos los horarios que cumplen con esa duración están ocupados. Cancela una cita para liberar un espacio.');
+async function avisarSinHorarios() {
+  $('slots').textContent = 'No hay horarios disponibles.';
+  await ventana('Médico no disponible',
+    'Todos los horarios que cumplen con esa duración están ocupados. Cancela una cita para liberar un espacio.');
 }
 
 // --- Paciente de la cita -----------------------------------------------------------------------

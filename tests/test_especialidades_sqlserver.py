@@ -10,7 +10,7 @@ from src.errores import ReglaNegocioError
 from src.servicios import HospitalService
 from src import basedatos
 from src.basedatos import deteccion
-from tests.apoyo import base_de_prueba
+from tests.apoyo import base_de_prueba, leer_cita
 
 DATA=Path(__file__).resolve().parents[1]/'data'/'medicos_iniciales.json'
 
@@ -60,7 +60,7 @@ class EspecialidadesTests(unittest.TestCase):
     def test_reinicio_conserva_especialidad_cita(self):
         cita=self.svc.agendar('MED001',self.fecha,540,30,'Paciente')
         nuevo=HospitalService(self.svc.cadena_conexion,DATA)
-        self.assertEqual(nuevo.confirmacion(cita['id'])['estado'],'programada')
+        self.assertEqual(leer_cita(nuevo, cita['id'])['estado'],'programada')
         with nuevo._conexion() as con:
             spec=con.execute('SELECT especialidad FROM citas WHERE id=?',(cita['id'],)).fetchone()['especialidad']
             self.assertEqual(spec,'Medicina general')
@@ -77,11 +77,6 @@ class AdaptadorSqlServerSinInstanciaTests(unittest.TestCase):
             with self.assertRaisesRegex(basedatos.SinSqlServer,'No se encontró SQL Server'):
                 HospitalService(None,DATA)
 
-    def test_sqlite_ya_no_es_una_opcion(self):
-        with patch.dict(os.environ,{'HOSPITAL_DB_BACKEND':'sqlite',
-                                    'HOSPITAL_SQLSERVER_CONNECTION_STRING':'DRIVER=x'},clear=True):
-            with self.assertRaisesRegex(RuntimeError,'solo funciona con SQL Server'):
-                basedatos.cadena_conexion()
 
     def test_conexion_desde_archivo_local(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -98,8 +93,8 @@ class AdaptadorSqlServerSinInstanciaTests(unittest.TestCase):
 
     def test_esquema_tsql_contiene_todas_las_entidades(self):
         schema=(Path(__file__).resolve().parents[1]/'sqlserver'/'schema.sql').read_text(encoding='utf-8')
-        for name in ('doctores','pacientes','citas','usuarios','notificaciones',
-                     'ausencias','suspensiones_doctor','especialidades_hospital','doctor_especialidades'):
+        for name in ('doctores','pacientes','citas','usuarios',
+                     'suspensiones_doctor','especialidades_hospital','doctor_especialidades'):
             self.assertIn('dbo.'+name,schema)
         self.assertGreaterEqual(len(basedatos.lotes_esquema()),9)
 

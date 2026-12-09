@@ -90,37 +90,6 @@ BEGIN
 END
 GO
 
-IF OBJECT_ID(N'dbo.ausencias', N'U') IS NULL
-BEGIN
- CREATE TABLE dbo.ausencias (
-  id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ausencias PRIMARY KEY,
-  doctor_id NVARCHAR(12) NOT NULL CONSTRAINT FK_ausencias_doctor REFERENCES dbo.doctores(id),
-  fecha DATE NOT NULL,
-  motivo NVARCHAR(250) NOT NULL,
-  creado_en DATETIME2(0) NOT NULL CONSTRAINT DF_ausencias_creado DEFAULT SYSUTCDATETIME(),
-  CONSTRAINT UQ_ausencias_doctor_fecha UNIQUE (doctor_id, fecha)
- );
-END
-GO
-
-IF OBJECT_ID(N'dbo.notificaciones', N'U') IS NULL
-BEGIN
- CREATE TABLE dbo.notificaciones (
-  id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_notificaciones PRIMARY KEY,
-  paciente_id INT NOT NULL CONSTRAINT FK_notificaciones_paciente REFERENCES dbo.pacientes(id),
-  cita_id INT NOT NULL CONSTRAINT FK_notificaciones_cita REFERENCES dbo.citas(id),
-  tipo NVARCHAR(40) NOT NULL,
-  mensaje NVARCHAR(1000) NOT NULL,
-  creado_en DATETIME2(0) NOT NULL CONSTRAINT DF_notificaciones_creado DEFAULT SYSUTCDATETIME(),
-  leida BIT NOT NULL CONSTRAINT DF_notificaciones_leida DEFAULT 0
- );
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_notificaciones_paciente' AND object_id = OBJECT_ID(N'dbo.notificaciones'))
- CREATE INDEX idx_notificaciones_paciente ON dbo.notificaciones(paciente_id, creado_en);
-GO
-
 -- Cuentas desactivadas por la baja de un médico, para reactivar solo esas.
 IF OBJECT_ID(N'dbo.suspensiones_doctor', N'U') IS NULL
 BEGIN

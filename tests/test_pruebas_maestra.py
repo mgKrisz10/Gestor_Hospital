@@ -13,7 +13,7 @@ from src.autenticacion import AutenticacionService, SinSesion
 from src.errores import ReglaNegocioError
 from src.servicios import HospitalService
 import src.servidor as api
-from tests.apoyo import base_de_prueba
+from tests.apoyo import base_de_prueba, leer_cita
 
 DATA=Path(__file__).resolve().parents[1]/'data'/'medicos_iniciales.json'
 
@@ -75,19 +75,8 @@ class PruebasMaestra(unittest.TestCase):
         status,_=self.call(f"/api/citas/{c['id']}/reprogramar",data={
             'doctor_id':'MED001','fecha':self.anterior,'inicio':540,'duracion':30})
         self.assertEqual(status,400)
-        self.assertEqual(self.svc.confirmacion(c['id'])['fecha'],self.fecha)
+        self.assertEqual(leer_cita(self.svc, c['id'])['fecha'],self.fecha)
 
-    def test_05_ausencia_no_disponible_y_liberar_fecha(self):
-        _,r=self.call('/api/ausencias','doctora',{'fecha':self.fecha,'motivo':'Salida de servicio'})
-        self.assertEqual(self.call('/api/citas',data=self.pedir_cita())[0],400)
-        st,dis=self.call(f'/api/disponibilidad?doctor=MED001&fecha={self.fecha}&duracion=30')
-        self.assertTrue(dis['ausencia'])
-        self.assertEqual(dis['intervalos'],[])
-        st,ar=self.call('/api/ausencias','doctora')
-        absence=next(a for a in ar['ausencias'] if a['fecha']==self.fecha)
-        st,data=self.call(f"/api/ausencias/{absence['id']}/levantar",'doctora',{})
-        self.assertEqual(st,200)
-        self.assertEqual(self.call('/api/citas',data=self.pedir_cita())[0],201)
 
     def test_06_baja_medico_con_citas_preserva_historial(self):
         a=self.svc.agendar('MED001',self.fecha,540,30,'Laura')
@@ -127,12 +116,5 @@ class PruebasMaestra(unittest.TestCase):
         self.assertEqual(self.call('/api/doctores/MED001/baja','admin',{})[0],400)
         self.assertEqual(self.call('/api/doctores/MED001/reactivar','recepcion',{})[0],403)
 
-    def test_09_ausencia_liberada_no_revive_citas_canceladas(self):
-        a=self.svc.agendar('MED001',self.fecha,540,30,'Laura')
-        self.svc.notificar_ausencia('MED001',self.fecha,'Ausencia médica')
-        aus=self.svc.listar_ausencias('MED001')[0]
-        self.svc.levantar_ausencia(aus['id'])
-        self.assertEqual(self.svc.confirmacion(a['id'])['estado'],'cancelada')
-        self.assertEqual(self.call('/api/citas',data=self.pedir_cita())[0],201)
 
 if __name__=='__main__':unittest.main()

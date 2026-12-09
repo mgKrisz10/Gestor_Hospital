@@ -13,9 +13,9 @@ Iniciar con `python app.py`. Las cuentas de inicio son `admin`, `doctora`, `doct
 9. **Próximas citas (R09).** Vincular una cita a la cuenta `paciente`, entrar como paciente y comprobar que el calendario muestra la hora y el médico de sus citas programadas.
 10. **Agenda del médico (R10).** Entrar con `doctora`, `doctor_carlos` y `doctora_sofia`. Cada cuenta solo podrá consultar la agenda de MED001, MED002 y MED003 respectivamente.
 11. **Usuarios (R11).** Como admin, crear una cuenta nueva, editar su nombre y eliminarla. Comprobar que el usuario eliminado ya no inicia sesión.
-12. **Confirmaciones (R12).** Vincular una cita a la cuenta `paciente`. Verificar el comprobante de confirmación al agendar. El paciente ve sus citas en el calendario. Si no hay SMTP, no se envía correo.
+12. **Confirmaciones (R12).** Vincular una cita a la cuenta `paciente`. Verificar el comprobante de confirmación al agendar. El paciente ve sus citas en el calendario.
 13. **Privacidad (R13).** Comprobar que `recepcion` no abre los datos de administración y que `paciente` no ve citas ajenas y que `doctora` no consulta agendas de otros médicos.
-14. **Vista de los doctores.** Comprobar que las cuentas médicas solo muestran el listado de citas del consultorio, sin controles de disponibilidad ni ausencias.
+14. **Vista de los doctores.** Comprobar que las cuentas médicas solo muestran el listado de citas del consultorio, sin controles de disponibilidad.
 
 ## Dónde está cada requisito en el código
 
@@ -32,7 +32,7 @@ Iniciar con `python app.py`. Las cuentas de inicio son `admin`, `doctora`, `doct
 | R09 Próximas citas del paciente | `calendario.js` | `servicios/citas.py` → `proximas_citas` | `test_vistas_calendario.py` |
 | R10 Agenda del médico | `agenda.js` | `api.py` → `ver_citas` | `test_vistas_calendario.py` |
 | R11 Usuarios | `usuarios.js` | `autenticacion.py` → `crear_usuario`, `actualizar_usuario`, `eliminar_usuario` | `test_cambios_roles.py` |
-| R12 Confirmaciones | `disponibilidad.js` (mensaje de estado) | `servicios/consultas.py` → `texto_confirmacion`, `correo.py` | `test_requisitos_completos.py` |
+| R12 Confirmaciones | `disponibilidad.js` (mensaje de estado) | `servicios/consultas.py` → `texto_confirmacion` | `test_requisitos_completos.py` |
 | R13 Privacidad | `sesion.js` (qué se muestra) | `api.py` (`roles=` en cada ruta) | `test_autenticacion.py`, `test_pruebas_maestra.py` |
 | Baja de médicos | `medicos.js` → `cambiarEstadoDoctor` | `servicios/medicos.py` → `dar_baja_doctor` | `test_pruebas_maestra.py` |
 

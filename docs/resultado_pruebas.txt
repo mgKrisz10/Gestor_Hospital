@@ -1,15 +1,20 @@
-Revisión de la reorganización del código — 7 de diciembre de 2026
+Revisión de la limpieza "solo lo que se usa" — 8 de diciembre de 2026
+
+Se quitó lo que la interfaz no usaba: ausencias de médicos, bandeja de avisos
+(notificaciones), envío de correo, comprobante por separado, citas próximas,
+/api/auth/me y la migración desde SQLite.
 
 Pruebas automatizadas contra Microsoft SQL Server 2022 Express real (Windows):
-- Versión anterior a la reorganización: 132 pruebas aprobadas.
-- Versión reorganizada: 132 pruebas aprobadas (python -m unittest discover -s tests -v).
+- Versión reorganizada (PR anterior): 132 pruebas aprobadas.
+- Versión limpia: 120 pruebas aprobadas, ninguna omitida
+  (python -m unittest discover -s tests -v). Las 12 que ya no están
+  probaban funciones retiradas.
 
 Revisión manual en el navegador, con la base GestorHospital:
 - Recepción: buscar horarios, registrar cita, reprogramar, cancelar, registrar
   paciente y aviso de fecha anterior.
-- Administración: resumen, alta de médico con dos especialidades, baja y
-  reactivación, crear/editar/eliminar una cuenta.
+- Administración: resumen, alta de médico, baja y reactivación, cuentas.
 - Doctor (entrada con ID MED001): solo ve las citas de su consultorio.
-- Paciente: calendario con sus citas, clave PAC-000001 y cambio de mes.
+- Paciente: calendario con sus citas.
 
 Sintaxis de frontend/js/*.js comprobada con node --check.

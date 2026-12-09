@@ -109,21 +109,18 @@ class Medicos:
     def dar_baja_doctor(self, doctor_id):
         """El médico deja de atender. Nada se borra:
 
-        - Sus citas futuras quedan 'pendiente_reagendar' y cada paciente recibe un aviso.
+        - Sus citas futuras quedan 'pendiente_reagendar' (recepción las reasigna).
         - Sus cuentas activas se desactivan y se anotan en suspensiones_doctor,
           para reactivar después solo esas cuentas.
         """
         hoy = self.hoy().isoformat()
         with self._conexion() as con, con.transaccion():
             q.exigir_doctor_activo(con, doctor_id)
-            futuras = con.execute('''SELECT id,paciente_id FROM citas
+            futuras = con.execute('''SELECT id FROM citas
                 WHERE doctor_id=? AND estado='programada' AND fecha>=?''', (doctor_id, hoy)).fetchall()
             con.execute("""UPDATE citas SET estado='pendiente_reagendar',
                                             cancelacion_motivo=N'Baja del médico'
                 WHERE doctor_id=? AND estado='programada' AND fecha>=?""", (doctor_id, hoy))
-            for cita in futuras:
-                q.avisar(con, cita['paciente_id'], cita['id'], 'baja_medico',
-                         f'Cita #{cita["id"]} pendiente de reagendar: el médico dejó de prestar servicio.')
             con.execute('UPDATE doctores SET activo=0 WHERE id=?', (doctor_id,))
             con.execute('''INSERT INTO suspensiones_doctor(doctor_id,usuario_id)
                 SELECT ?,u.id FROM usuarios u WHERE u.doctor_id=? AND u.activo=1

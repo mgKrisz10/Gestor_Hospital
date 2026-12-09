@@ -14,7 +14,7 @@ en la respuesta HTTP correspondiente.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 
 from . import validaciones as validar
 from .autenticacion import AutenticacionService, Usuario
@@ -94,11 +94,6 @@ def cerrar_sesion(p: Peticion):
     return p.auth.logout(p.token)
 
 
-@ruta('GET', '/api/auth/me')
-def mi_cuenta(p: Peticion):
-    return {'ok': True, 'usuario': asdict(p.usuario)}
-
-
 # ========================= Médicos =========================
 
 @ruta('GET', '/api/doctores')
@@ -156,28 +151,11 @@ def disponibilidad(p: Peticion):
 @ruta('GET', '/api/citas')
 def ver_citas(p: Peticion):
     """Cada rol ve solo lo suyo: el doctor su consultorio y el paciente sus propias citas."""
-    doctor_id = p.param('doctor') or None
-    if p.usuario.rol == DOCTOR:
-        doctor_id = p.usuario.doctor_id
-    citas = p.hospital.listar_citas(p.param('fecha') or None, doctor_id)
+    doctor_id = p.usuario.doctor_id if p.usuario.rol == DOCTOR else None
+    citas = p.hospital.listar_citas(doctor_id=doctor_id)
     if p.usuario.rol == PACIENTE:
         citas = [c for c in citas if c['paciente_id'] == p.usuario.paciente_id]
     return {'ok': True, 'citas': citas}
-
-
-@ruta('GET', '/api/citas-proximas', roles=[PACIENTE])
-def proximas_citas(p: Peticion):
-    return {'ok': True, 'citas': p.hospital.proximas_citas(p.usuario.paciente_id)}
-
-
-@ruta('GET', '/api/confirmacion/{id}')
-def comprobante(p: Peticion):
-    cita = p.hospital.confirmacion(p.variables['id'])
-    if p.usuario.rol == DOCTOR and cita['doctor_id'] != p.usuario.doctor_id:
-        raise AccesoDenegado('No tienes acceso a esa cita')
-    if p.usuario.rol == PACIENTE and cita['paciente_id'] != p.usuario.paciente_id:
-        raise AccesoDenegado('No tienes acceso a esa cita')
-    return {'ok': True, 'confirmacion': cita}
 
 
 @ruta('GET', '/api/citas/{id}/medicos-compatibles', roles=[ADMIN, RECEPCION])
@@ -226,40 +204,6 @@ def paciente_demo(p: Peticion):
     return {'ok': True, 'paciente': {'id': cuenta['paciente_id'],
                                      'clave': validar.clave_paciente(cuenta['paciente_id']),
                                      'nombre': cuenta['nombre']}}
-
-
-@ruta('GET', '/api/notificaciones', roles=[PACIENTE])
-def notificaciones(p: Peticion):
-    return {'ok': True, 'notificaciones': p.hospital.notificaciones(p.usuario.paciente_id)}
-
-
-@ruta('POST', '/api/notificaciones/{id}/leida', roles=[PACIENTE])
-def marcar_leida(p: Peticion):
-    return p.hospital.marcar_leida(p.usuario.paciente_id, p.variables['id'])
-
-
-# ========================= Ausencias de médicos =========================
-
-@ruta('GET', '/api/ausencias', roles=[ADMIN, DOCTOR])
-def ausencias(p: Peticion):
-    solo_de = p.usuario.doctor_id if p.usuario.rol == DOCTOR else None
-    return {'ok': True, 'ausencias': p.hospital.listar_ausencias(solo_de)}
-
-
-@ruta('POST', '/api/ausencias', roles=[DOCTOR, ADMIN])
-def registrar_ausencia(p: Peticion):
-    doctor_id = p.usuario.doctor_id if p.usuario.rol == DOCTOR else p.datos.get('doctor_id')
-    return 201, p.hospital.notificar_ausencia(doctor_id, p.datos.get('fecha'), p.datos.get('motivo'))
-
-
-@ruta('POST', '/api/ausencias/{id}/levantar', roles=[ADMIN, DOCTOR])
-def levantar_ausencia(p: Peticion):
-    ausencia_id = p.variables['id']
-    if p.usuario.rol == DOCTOR:  # un médico no puede levantar la ausencia de otro
-        propias = p.hospital.listar_ausencias(p.usuario.doctor_id)
-        if not any(str(a['id']) == ausencia_id for a in propias):
-            raise AccesoDenegado('No puedes modificar la ausencia de otro médico')
-    return p.hospital.levantar_ausencia(ausencia_id)
 
 
 # ========================= Administración =========================

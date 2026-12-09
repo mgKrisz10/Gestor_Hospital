@@ -109,13 +109,6 @@ a {
   justify-content: flex-end;
 }
 
-.semester {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .11em;
-}
-
 .user-pill {
   background: var(--sea);
   color: var(--green);
@@ -189,14 +182,6 @@ a {
 
 .muted, .hint {
   color: var(--muted);
-}
-
-.eyebrow {
-  margin: 0;
-  color: var(--green);
-  font-size: 10px;
-  letter-spacing: .13em;
-  font-weight: 850;
 }
 
 .login-panel>p.muted {
@@ -281,11 +266,6 @@ a {
 
 .row.space {
   justify-content: space-between;
-}
-
-.small-label {
-  font-size: 11px;
-  color: var(--muted);
 }
 
 .demo-grid {
@@ -708,7 +688,7 @@ tbody tr:last-child td {
 
 /* ===== Formularios de edición (reprogramar, pacientes, usuarios) ===== */
 
-.editor-card, .admin-users, #patients-area, #notifications-area {
+.editor-card, .admin-users, #patients-area {
   margin: 19px 0;
 }
 
@@ -755,28 +735,6 @@ tbody tr:last-child td {
   color: var(--green);
   padding: 6px 8px;
   font-size: 11px;
-}
-
-.notice {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px;
-  margin: 10px 0;
-  background: #f8fbfa;
-}
-
-.notice small {
-  display: block;
-  color: var(--muted);
-}
-
-.notice button {
-  margin-top: 5px;
-}
-
-.muted-inline {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 /* ===== Administrar médicos ===== */
@@ -1052,11 +1010,6 @@ tbody tr:last-child td {
   padding: 7px 10px;
   border-radius: 9px;
   margin: 0;
-}
-
-.calendar-appointment.is-pending {
-  background: #fff3db;
-  color: #926c0a;
 }
 
 /* ===== Especialidades adicionales al registrar un médico ===== */

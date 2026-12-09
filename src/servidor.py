@@ -24,8 +24,7 @@ TAMANO_MAXIMO_JSON = 8192
 # Tipos fijos: en Windows, mimetypes puede leer valores incorrectos del registro
 # y el navegador se niega a ejecutar un .js que no llegue como JavaScript.
 TIPOS = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-         '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml',
-         '.png': 'image/png', '.ico': 'image/x-icon'}
+         '.js': 'text/javascript; charset=utf-8'}
 
 # Una sola instancia de cada servicio para todo el servidor (las pruebas las reemplazan).
 HOSPITAL: HospitalService | None = None

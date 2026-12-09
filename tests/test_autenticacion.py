@@ -123,10 +123,9 @@ class APIAutorizacionTests(BaseHospitalTest, unittest.TestCase):
 
     def test_cuatro_roles_login_http(self):
         roles=set()
-        for user in self.tokens:
-            status, data=self.call('/api/auth/me',user=user)
-            self.assertEqual(status,200)
-            roles.add(data['usuario']['rol'])
+        for user, token in self.tokens.items():
+            self.assertEqual(self.call('/api/citas',user=user)[0],200)
+            roles.add(self.auth.validar(token).rol)
         self.assertEqual(len(roles),4)
 
     def test_login_http_usuario_incorrecto(self):

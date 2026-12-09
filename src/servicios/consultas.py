@@ -8,11 +8,9 @@ from __future__ import annotations
 from ..errores import ReglaNegocioError
 from ..horarios import Cita, formatear_hora
 
-# Estados de una cita:
-PROGRAMADA = 'programada'
-CANCELADA = 'cancelada'
-PENDIENTE_REAGENDAR = 'pendiente_reagendar'  # su médico fue dado de baja
-VIGENTES = (PROGRAMADA, PENDIENTE_REAGENDAR)
+# Estados de una cita: 'programada', 'cancelada' o 'pendiente_reagendar' (su médico
+# fue dado de baja). Las dos que siguen vigentes:
+VIGENTES = ('programada', 'pendiente_reagendar')
 
 
 # --- Médicos -------------------------------------------------------------------
@@ -33,13 +31,6 @@ def especialidades_de(con, doctor_id) -> list[str]:
 
 def nombre_doctor(con, doctor_id) -> str:
     return con.execute('SELECT nombre FROM doctores WHERE id=?', (doctor_id,)).fetchone()['nombre']
-
-
-def exigir_medico_presente(con, doctor_id, fecha) -> None:
-    """Falla si el médico registró una ausencia ese día."""
-    if con.execute('SELECT 1 FROM ausencias WHERE doctor_id=? AND fecha=?',
-                   (doctor_id, fecha)).fetchone():
-        raise ReglaNegocioError('El médico no estará disponible en esa fecha')
 
 
 # --- Empalmes de horario -----------------------------------------------------------
@@ -75,7 +66,7 @@ def exigir_paciente_libre(con, paciente_id, fecha, inicio, duracion, excluir_id=
         raise ReglaNegocioError('El paciente ya tiene otra cita durante ese horario')
 
 
-# --- Citas y avisos ------------------------------------------------------------------
+# --- Citas -------------------------------------------------------------------------------
 
 def cita_vigente(con, cita_id):
     """La cita completa, si existe y no está cancelada."""
@@ -85,12 +76,6 @@ def cita_vigente(con, cita_id):
     if cita['estado'] not in VIGENTES:
         raise ReglaNegocioError('La cita ya está cancelada')
     return cita
-
-
-def avisar(con, paciente_id, cita_id, tipo, mensaje) -> None:
-    """Guarda un aviso para el paciente (confirmación, cancelación, baja del médico...)."""
-    con.execute('INSERT INTO notificaciones(paciente_id,cita_id,tipo,mensaje) VALUES (?,?,?,?)',
-                (paciente_id, cita_id, tipo, mensaje))
 
 
 def texto_confirmacion(cita_id, paciente, medico, fecha, inicio, duracion, accion='registrada') -> str:

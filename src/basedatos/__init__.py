@@ -4,8 +4,7 @@
 - conexion.py:  abre conexiones, ejecuta consultas y maneja transacciones.
 
 El resto del programa solo usa los nombres importados aquí, por ejemplo
-``basedatos.conectar(...)``. SQLite solo se lee al migrar datos antiguos con
-``python -m sqlserver.migrar_desde_sqlite``.
+``basedatos.conectar(...)``.
 """
 from .conexion import (ESQUEMA, Conexion, ErrorIntegridad, Fila, Resultado, conectar,
                        crear_base_si_falta, lotes_esquema, preparar_esquema)

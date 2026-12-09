@@ -49,7 +49,6 @@ class ServicioBase:
     def _cargar_datos_iniciales(self) -> None:
         """Agrega lo que falte sin borrar nada; se puede ejecutar en cada inicio."""
         medicos = json.loads(self.archivo_medicos.read_text(encoding='utf-8'))['doctores']
-        hoy = self.hoy().isoformat()
         with self._conexion() as con, con.transaccion():
             # 1. Médicos de demostración.
             for m in medicos:
@@ -64,20 +63,9 @@ class ServicioBase:
                             (especialidad, especialidad))
 
             # 3. Cada médico tiene al menos su especialidad principal en doctor_especialidades.
-            #    Se conservan especialidades antiguas aunque ya no estén en el catálogo.
             for d in con.execute('SELECT id,especialidad FROM doctores').fetchall():
                 especialidad = normalizar(d['especialidad']) or d['especialidad']
                 con.execute('''INSERT INTO doctor_especialidades(doctor_id,especialidad) SELECT ?,?
                     WHERE NOT EXISTS (SELECT 1 FROM doctor_especialidades
                                       WHERE doctor_id=? AND especialidad=?)''',
                             (d['id'], especialidad, d['id'], especialidad))
-
-            # 4. Reparar bases de versiones anteriores: las citas futuras de un médico
-            #    dado de baja quedan pendientes de reagendar, no canceladas ni programadas.
-            con.execute("""UPDATE citas SET estado='pendiente_reagendar'
-                WHERE estado='cancelada' AND cancelacion_motivo=N'Baja del médico' AND fecha>=?""",
-                        (hoy,))
-            con.execute("""UPDATE citas SET estado='pendiente_reagendar',
-                                            cancelacion_motivo=N'Baja del médico'
-                WHERE estado='programada' AND fecha>=?
-                  AND doctor_id IN (SELECT id FROM doctores WHERE activo=0)""", (hoy,))

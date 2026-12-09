@@ -14,7 +14,8 @@ from src import basedatos
 
 VARIABLE = 'HOSPITAL_SQLSERVER_TEST_CONNECTION_STRING'
 ARCHIVO = basedatos.ROOT / 'sqlserver' / 'conexion_pruebas.txt'
-# Orden inverso a las claves foráneas.
+# Orden inverso a las claves foráneas. Se incluyen 'notificaciones' y 'ausencias', de
+# versiones anteriores, para limpiar bases de prueba que todavía las tengan.
 TABLAS = ('notificaciones', 'suspensiones_doctor', 'ausencias', 'usuarios', 'citas',
           'doctor_especialidades', 'especialidades_hospital', 'pacientes', 'doctores')
 
@@ -48,3 +49,8 @@ def base_de_prueba():
         for tabla in TABLAS:
             con.execute(f'DROP TABLE IF EXISTS dbo.{tabla}')
     return cadena
+
+
+def leer_cita(hospital, cita_id):
+    """La cita con ese folio tal como aparece en la agenda (estado, fecha, médico...)."""
+    return next(c for c in hospital.listar_citas() if c['id'] == cita_id)

@@ -14,7 +14,7 @@ let citaEnEdicion = null;
 export async function cargarAgenda() {
   if (!app.usuario) return;
   try {
-    const { citas } = await api(esRol('paciente') ? '/api/citas-proximas' : '/api/citas');
+    const { citas } = await api('/api/citas');
     const filas = citas.map(filaDeCita);
     if (!filas.length) {
       const vacia = fila(['No hay citas registradas.']);

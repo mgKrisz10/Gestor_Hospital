@@ -13,7 +13,7 @@ from src.autenticacion import AutenticacionService, SinSesion
 from src.errores import ReglaNegocioError
 from src.servicios import HospitalService
 import src.servidor as api
-from tests.apoyo import base_de_prueba
+from tests.apoyo import base_de_prueba, leer_cita
 
 DATA = Path(__file__).resolve().parents[1] / 'data' / 'medicos_iniciales.json'
 
@@ -37,17 +37,16 @@ class BajaYDirectorioTests(unittest.TestCase):
         cita = self.svc.agendar('MED001', self.fecha, 540, 30, paciente_id=1)
         efecto = self.svc.dar_baja_doctor('MED001')
         self.assertEqual(efecto['pendientes_reagendar'], [cita['id']])
-        anterior = self.svc.confirmacion(cita['id'])
+        anterior = leer_cita(self.svc, cita['id'])
         self.assertEqual(anterior['estado'], 'pendiente_reagendar')
         self.assertEqual(anterior['paciente_id'], 1)
         self.assertEqual(self.svc.resumen()['citas_pendientes_reagendar'], 1)
         self.assertEqual(self.svc.resumen()['citas_canceladas'], 0)
-        self.assertTrue(any('pendiente de reagendar' in x['mensaje'] for x in self.svc.notificaciones(1)))
         with self.assertRaises(SinSesion):
             self.auth.login('doctora', 'Demo2026!')
         nuevo = self.svc.reprogramar(cita['id'], 'MED002', self.fecha, 600, 30)
         self.assertEqual(nuevo['estado'], 'programada')
-        posterior = self.svc.confirmacion(cita['id'])
+        posterior = leer_cita(self.svc, cita['id'])
         self.assertEqual(posterior['id'], cita['id'])
         self.assertEqual(posterior['doctor_id'], 'MED002')
         self.assertEqual(posterior['estado'], 'programada')
@@ -59,7 +58,7 @@ class BajaYDirectorioTests(unittest.TestCase):
         self.svc.dar_baja_doctor('MED001')
         with self.assertRaisesRegex(ReglaNegocioError, 'ocupado'):
             self.svc.reprogramar(cita['id'], 'MED002', self.fecha, 540, 30)
-        self.assertEqual(self.svc.confirmacion(cita['id'])['estado'], 'pendiente_reagendar')
+        self.assertEqual(leer_cita(self.svc, cita['id'])['estado'], 'pendiente_reagendar')
 
     def test_pendiente_puede_cancelarse_por_peticion(self):
         cita = self.svc.agendar('MED001', self.fecha, 540, 30, paciente_id=1)

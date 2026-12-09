@@ -13,7 +13,7 @@ from src.autenticacion import AutenticacionService, SinSesion
 from src.errores import ReglaNegocioError
 from src.servicios import HospitalService
 import src.servidor as api
-from tests.apoyo import base_de_prueba
+from tests.apoyo import base_de_prueba, leer_cita
 
 DATA=Path(__file__).resolve().parents[1]/'data'/'medicos_iniciales.json'
 BASE=Path(__file__).resolve().parents[1]
@@ -79,19 +79,14 @@ class IdentidadesYEmpalmes(unittest.TestCase):
         segunda=self.svc.agendar('MED002',self.fecha,660,30,paciente_id=self.pid)
         with self.assertRaisesRegex(ReglaNegocioError,'paciente'):
             self.svc.reprogramar(segunda['id'],'MED002',self.fecha,570,30)
-        self.assertEqual(self.svc.confirmacion(segunda['id'])['inicio'],660)
-        self.assertEqual(self.svc.confirmacion(primera['id'])['estado'],'programada')
+        self.assertEqual(leer_cita(self.svc, segunda['id'])['inicio'],660)
+        self.assertEqual(leer_cita(self.svc, primera['id'])['estado'],'programada')
 
-    def test_baja_medico_y_reparacion_de_registros_antiguos(self):
-        cita=self.svc.agendar('MED001',self.fecha,540,30,paciente_id=self.pid)
+    def test_baja_medico_deja_la_cita_pendiente_para_el_paciente(self):
+        nueva=self.svc.agendar('MED001',self.fecha,540,30,paciente_id=self.pid)
         self.svc.dar_baja_doctor('MED001')
-        self.assertEqual(self.svc.confirmacion(cita['id'])['estado'],'pendiente_reagendar')
-        # Simula una base antigua que conservó programada después de una baja.
-        with self.svc._conexion() as con:
-            con.execute("UPDATE citas SET estado='programada' WHERE id=?",(cita['id'],))
-        nuevo=HospitalService(self.db,DATA)
-        self.assertEqual(nuevo.confirmacion(cita['id'])['estado'],'pendiente_reagendar')
-        self.assertIn(cita['id'],[c['id'] for c in nuevo.proximas_citas(self.pid)])
+        self.assertEqual(leer_cita(self.svc, nueva['id'])['estado'],'pendiente_reagendar')
+        self.assertEqual(leer_cita(self.svc, nueva['id'])['paciente_id'],self.pid)
 
     def test_interfaz_calendario_muestra_pendientes_y_un_acceso_doctor(self):
         html=(BASE/'frontend/index.html').read_text(encoding='utf-8')
@@ -163,7 +158,7 @@ class PruebasAPIIdentidades(unittest.TestCase):
         medico=next(u for u in self.auth.usuarios() if u['usuario']=='doctor_carlos')
         st,result=self.req(f"/api/usuarios/{medico['id']}/eliminar",{},self.token('admin'))
         self.assertEqual(st,200,result)
-        self.assertEqual(self.svc.confirmacion(cita['id'])['estado'],'pendiente_reagendar')
+        self.assertEqual(leer_cita(self.svc, cita['id'])['estado'],'pendiente_reagendar')
         _,r=self.req('/api/citas',token=self.token('paciente'))
         visible=next(c for c in r['citas'] if c['id']==cita['id'])
         self.assertEqual(visible['estado'],'pendiente_reagendar')

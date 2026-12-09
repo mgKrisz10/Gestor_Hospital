@@ -35,8 +35,7 @@ Los médicos también pueden entrar con el botón **Doctor** usando su ID (`MED0
 - **Citas:** registrar, cancelar y reprogramar. No se permiten empalmes ni del médico ni del paciente (con cualquier médico), ni fechas u horas que ya pasaron.
 - **Especialidades:** catálogo cerrado del hospital; un médico puede tener varias. Cada cita guarda su especialidad y solo se reprograma con médicos que la atiendan.
 - **Baja de médicos:** sus citas futuras quedan *pendientes de reagendar* (no se borran) y sus cuentas se desactivan. Al reactivarlo, sus cuentas vuelven; las citas se reasignan una por una. Borrar la última cuenta de un médico también lo da de baja.
-- **Ausencias:** la API permite registrar que un médico no vendrá un día (`POST /api/ausencias`); las citas de ese día se cancelan y se avisa a cada paciente. La interfaz no lo muestra.
-- **Avisos:** cada cita registrada, cancelada o reprogramada genera un aviso con su comprobante. Si se configura un servidor de correo, también se envía por correo (ver abajo).
+- **Confirmación:** al registrar o reprogramar una cita se muestra el comprobante con folio, paciente, médico, fecha y horario.
 - **Cuentas:** administración crea, edita y elimina cuentas. Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y sal, nunca como texto.
 
 ## Cómo está organizado el código
@@ -53,14 +52,12 @@ src/                    Servidor y reglas (Python)
   servicios/            Reglas del hospital, un archivo por tema:
     base.py               conexión, fecha de hoy y datos iniciales
     medicos.py            catálogo, alta, baja y reactivación
-    pacientes.py          registro de pacientes y avisos
+    pacientes.py          registro de pacientes
     citas.py              horarios libres, agendar, cancelar, reprogramar
-    ausencias.py          días en que un médico no atenderá
     consultas.py          comprobaciones compartidas (empalmes, médico activo...)
   horarios.py           Cálculo de horarios libres (programación funcional).
   validaciones.py       Revisión de fechas, números y datos de pacientes.
   especialidades.py     Catálogo de especialidades.
-  correo.py             Envío opcional de correos.
   errores.py            Errores que se muestran a quien usa el sistema.
   basedatos/            Conexión con SQL Server (detección y consultas).
 
@@ -75,7 +72,7 @@ frontend/               Pantallas (HTML, CSS y JavaScript)
   js/pacientes.js, medicos.js, usuarios.js   El resto de las pantallas.
   js/api.js, estado.js, util.js              Piezas compartidas.
 
-sqlserver/              Esquema de la base, instrucciones y migración desde SQLite.
+sqlserver/              Esquema de la base e instrucciones de conexión.
 data/                   Médicos de demostración que se cargan al iniciar.
 tests/                  Pruebas automatizadas.
 docs/                   Diagrama de clases, guía de pruebas manuales y reportes.
@@ -112,16 +109,7 @@ En Windows también funciona `ejecutar_pruebas.bat`. Las pruebas que guardan dat
 
 El esquema está en `sqlserver/schema.sql` y se aplica al iniciar sin borrar tablas ni datos. Las operaciones que revisan horarios y guardan citas usan una transacción con un bloqueo, así que dos personas no pueden reservar el mismo horario al mismo tiempo. Para reiniciar los datos, cierra el servidor y borra las tablas de `GestorHospital`; al iniciar se crean de nuevo con los datos de demostración.
 
-Para traer datos de una versión anterior que usaba SQLite: `python -m sqlserver.migrar_desde_sqlite` **antes del primer inicio** (detalles en `sqlserver/INSTRUCCIONES.md`). Nunca subas a GitHub `sqlserver/conexion.txt` ni `conexion_pruebas.txt`: están en `.gitignore` porque pueden tener contraseñas.
-
-## Correo de confirmación (opcional)
-
-Los avisos siempre quedan guardados en el sistema. Para enviarlos también por correo, define estas variables de entorno antes de iniciar:
-
-- `MEDAGENDA_SMTP_HOST`: servidor SMTP.
-- `MEDAGENDA_SMTP_PORT`: 465 (SSL) o 587 (STARTTLS).
-- `MEDAGENDA_SMTP_FROM`: dirección remitente.
-- `MEDAGENDA_SMTP_USER` y `MEDAGENDA_SMTP_PASSWORD`: si el servidor pide usuario.
+Nunca subas a GitHub `sqlserver/conexion.txt` ni `conexion_pruebas.txt`: están en `.gitignore` porque pueden tener contraseñas.
 
 ## Privacidad
 
